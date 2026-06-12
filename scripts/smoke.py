@@ -90,8 +90,8 @@ def check_composio() -> None:
         return
     try:
         resp = requests.get(
-            "https://backend.composio.dev/api/v1/apps",
-            headers={"X-API-Key": key},
+            "https://backend.composio.dev/api/v3/toolkits?limit=1",
+            headers={"x-api-key": key},
             timeout=15,
         )
         if resp.status_code in (401, 403):
