@@ -1,0 +1,43 @@
+Workflow server listening on port 8120
+Loaded environment variables from .env
+5 tasks found in workflow.tasks:app
+  • compute_benchmarks
+  • full_cycle
+  • monitor_job
+  • monitor_prices
+  • publish_report
+
+To browse and run tasks, open another terminal and run:
+  render workflows tasks list --local
+
+To trigger a specific task directly:
+  render workflows start <task-name> --local --input='["arg1"]'
+
+Task running: trn-d8m9ljggoeeor3g2kda0 (full_cycle) input=[]
+  ↳ Subtask (parent: full_cycle) running: trn-d8m9ljggoeeor3g2kdag (monitor_prices) input=[]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljggoeeor3g2kdb0 (monitor_job) input=["Brake rotors (pair)"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljggoeeor3g2kdbg (monitor_job) input=["Cabin air filter"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdc0 (monitor_job) input=["Front brake pads (per axle)"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdcg (monitor_job) input=["Spark plugs (4-cyl)"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdd0 (monitor_job) input=["Engine air filter"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kddg (monitor_job) input=["Serpentine belt"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kde0 (monitor_job) input=["Struts / shocks (pair)"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdeg (monitor_job) input=["Alternator"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdf0 (monitor_job) input=["Battery replacement"]
+    ↳ Subtask (parent: monitor_prices) running: trn-d8m9ljogoeeor3g2kdfg (monitor_job) input=["Control arm replacement"]
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kddg (monitor_job) input=["Serpentine belt"] output=[{"job":"Serpentine belt","urls":1,"fetched":0,"stub":true}] duration=185ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdc0 (monitor_job) input=["Front brake pads (per axle)"] output=[{"job":"Front brake pads (per axle)","urls":3,"fetched":0,"stub":true}] duration=235ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljggoeeor3g2kdb0 (monitor_job) input=["Brake rotors (pair)"] output=[{"job":"Brake rotors (pair)","urls":3,"fetched":0,"stub":true}] duration=290ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdeg (monitor_job) input=["Alternator"] output=[{"job":"Alternator","urls":3,"fetched":0,"stub":true}] duration=180ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljggoeeor3g2kdbg (monitor_job) input=["Cabin air filter"] output=[{"job":"Cabin air filter","urls":3,"fetched":0,"stub":true}] duration=268ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kde0 (monitor_job) input=["Struts / shocks (pair)"] output=[{"job":"Struts / shocks (pair)","urls":3,"fetched":0,"stub":true}] duration=189ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdd0 (monitor_job) input=["Engine air filter"] output=[{"job":"Engine air filter","urls":3,"fetched":0,"stub":true}] duration=223ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdcg (monitor_job) input=["Spark plugs (4-cyl)"] output=[{"job":"Spark plugs (4-cyl)","urls":3,"fetched":0,"stub":true}] duration=242ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdfg (monitor_job) input=["Control arm replacement"] output=[{"job":"Control arm replacement","urls":3,"fetched":0,"stub":true}] duration=145ms
+    ↳ Subtask (parent: monitor_prices) Completed: trn-d8m9ljogoeeor3g2kdf0 (monitor_job) input=["Battery replacement"] output=[{"job":"Battery replacement","urls":1,"fetched":0,"stub":true}] duration=150ms
+  ↳ Subtask (parent: full_cycle) Completed: trn-d8m9ljggoeeor3g2kdag (monitor_prices) input=[] output=[{"jobs":10,"stub":true}] duration=1.44s
+  ↳ Subtask (parent: full_cycle) running: trn-d8m9lk0goeeor3g2kdg0 (compute_benchmarks) input=[]
+  ↳ Subtask (parent: full_cycle) Completed: trn-d8m9lk0goeeor3g2kdg0 (compute_benchmarks) input=[] output=[{"benchmarks":0,"stub":true}] duration=67ms
+  ↳ Subtask (parent: full_cycle) running: trn-d8m9lk8goeeor3g2kdgg (publish_report) input=[]
+  ↳ Subtask (parent: full_cycle) Completed: trn-d8m9lk8goeeor3g2kdgg (publish_report) input=[] output=[{"url":null,"stub":true}] duration=49ms
+Task Completed: trn-d8m9ljggoeeor3g2kda0 (full_cycle) input=[] output=[{"started":"2026-06-12T23:48:30+00:00","finished":"2026-06-12T23:48:34+00:00","monitored":{"jobs":10,"stub":true},"benchmarks":{"benchmarks":0,"stub":true},"published":{"url":null,"stub":true},"stub":true}] duration=4.26s

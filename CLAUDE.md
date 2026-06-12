@@ -7,8 +7,9 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 2** — Phase 1 gate passed 2026-06-12 (4 tables seeded, 26/9/17/26 rows, all
-with `source_url`, 10 demo-safe jobs); advance this line only when the phase's verify gate
+**CURRENT PHASE: 3** — Phase 2 gate passed 2026-06-12 (chained `full_cycle` on the Render CLI
+local task server, 10 parallel monitor_job subtasks; evidence:
+`docs/phase2_local_task_server.log`); advance this line only when the phase's verify gate
 (section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
@@ -30,7 +31,7 @@ Modules marked (planned) do not exist yet — create them only when their phase 
 shared/jobs.py       Canonical 17 jobs + "unmapped" + PartsGeek product URLs.
                      SINGLE source of truth for job names. A job-name string literal
                      anywhere else in the repo is a bug.
-workflow/tasks.py    (planned) Render Workflow tasks only: monitor, benchmark, publish,
+workflow/tasks.py    Render Workflow tasks only: monitor, benchmark, publish,
                      full_cycle. No web handlers, no payment logic.
 web/main.py          (planned) FastAPI: POST /verdict (x402-gated), GET /health.
                      Never scrapes, never computes benchmarks inline; reads ClickHouse only.
@@ -96,10 +97,13 @@ pip install -r requirements.txt
 cp .env.example .env                      # fill keys
 python scripts/smoke.py                   # Phase 0 gate
 uvicorn web.main:app --reload             # web service, local (Phase 6)
-# Workflow task server, local: follow render-sdk docs ("render workflows" local dev).
-# Verify the exact CLI invocation against the installed render-sdk in Phase 2 and
-# replace this comment with the real command.
-python -m workflow.tasks full_cycle       # trigger one full cycle locally (Phase 2)
+# Workflow local task server (Render CLI v2.20.0 binary lives at .tools/render, gitignored;
+# reinstall from github.com/render-oss/cli releases). Command after -- must be SEPARATE argv
+# items (the CLI does not shell-split), and the entrypoint path must be absolute:
+.tools/render workflows dev -o text --confirm -- "$PWD/.venv/bin/render-workflows" "workflow.tasks:app"
+.tools/render workflows tasks list --local -o text                  # task ids
+.tools/render workflows start full_cycle --local -o text --input='[]'   # trigger one cycle
+.tools/render workflows tasks runs list <task-id> --local -o text   # run history
 python buyer_agent/buy.py                 # demo buyer flow (Phase 6)
 ```
 
