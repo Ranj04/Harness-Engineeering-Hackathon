@@ -7,7 +7,8 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 0** — scaffold + credential smoke exist; advance this line only when the
+**CURRENT PHASE: 1** — Phase 0 gate passed 2026-06-12 (ClickHouse/Anthropic/Senso/Composio all
+PASS, payment mode `simulated`, Cowork CSVs in `data/`); advance this line only when the
 phase's verify gate (section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
