@@ -1,0 +1,20 @@
+# Core
+python-dotenv
+requests
+beautifulsoup4
+
+# Data layer
+clickhouse-connect
+
+# LLM extraction
+anthropic
+
+# Web service (paid verdict endpoint)
+fastapi
+uvicorn
+
+# Render Workflows SDK (agent loop) — added/verified in Phase 2
+render-sdk
+
+# Composio notify — added/verified in Phase 5
+composio
