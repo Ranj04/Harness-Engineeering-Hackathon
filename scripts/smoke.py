@@ -66,16 +66,17 @@ def check_senso() -> None:
         record("Senso", "SKIP", "SENSO_API_KEY not set")
         return
     try:
-        # Auth-only check against the SDK API; any non-401/403 means the key is live.
+        # Auth check against the same API base the official CLI uses.
         resp = requests.get(
-            "https://sdk.senso.ai/api/v1/content",
+            "https://apiv2.senso.ai/api/v1/org/me",
             headers={"X-API-Key": key},
             timeout=15,
         )
         if resp.status_code in (401, 403):
             record("Senso", "FAIL", f"auth rejected (HTTP {resp.status_code})")
         elif resp.ok:
-            record("Senso", "PASS", "key accepted")
+            org = resp.json().get("name", "?")
+            record("Senso", "PASS", f"key accepted (org: {org})")
         else:
             record("Senso", "WARN", f"HTTP {resp.status_code} (key not rejected; endpoint shape may differ)")
     except Exception as exc:  # noqa: BLE001
