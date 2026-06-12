@@ -7,9 +7,9 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 1** — Phase 0 gate passed 2026-06-12 (ClickHouse/Anthropic/Senso/Composio all
-PASS, payment mode `simulated`, Cowork CSVs in `data/`); advance this line only when the
-phase's verify gate (section 5) passes, and update it in the same commit.
+**CURRENT PHASE: 2** — Phase 1 gate passed 2026-06-12 (4 tables seeded, 26/9/17/26 rows, all
+with `source_url`, 10 demo-safe jobs); advance this line only when the phase's verify gate
+(section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
 > but that file is NOT in the repo. This file is the surviving record of it. Repo reality wins.
@@ -27,7 +27,7 @@ and classifies; it never produces a number that ends up in a verdict or report.
 Modules marked (planned) do not exist yet — create them only when their phase starts.
 
 ```
-shared/jobs.py       (planned) Canonical 17 jobs + "unmapped" + PartsGeek product URLs.
+shared/jobs.py       Canonical 17 jobs + "unmapped" + PartsGeek product URLs.
                      SINGLE source of truth for job names. A job-name string literal
                      anywhere else in the repo is a bug.
 workflow/tasks.py    (planned) Render Workflow tasks only: monitor, benchmark, publish,
@@ -38,8 +38,9 @@ adapters/            (planned) senso.py, payment.py, notify.py. ALL third-party 
                      (Senso, x402/CDP, Composio) quarantined here behind small documented
                      interfaces. Nothing outside adapters/ imports those SDKs directly.
 buyer_agent/buy.py   (planned) Demo buyer: hits /verdict, gets 402, pays, prints cited verdict.
-data/seed_load.py    (planned) Cowork CSVs -> ClickHouse day-zero seed. Prints real CSV
-                     headers before mapping anything (see data/README.md).
+data/seed_load.py    Cowork CSVs -> ClickHouse day-zero seed. Prints real CSV headers
+                     before mapping anything. Day-zero ONLY: drops + recreates all 4
+                     tables — never re-run once price_history has live cycles.
 data/                CSV drop zone; see data/README.md for expected files.
 scripts/smoke.py     Phase 0 verify gate: pings every credential, PASS/FAIL/SKIP per service.
 ```
