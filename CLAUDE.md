@@ -7,10 +7,11 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 4** — Phase 3 gate passed 2026-06-12 (live monitor: 26/26 PartsGeek prices
-retrieved at 2s global spacing, fresh `price_history` rows, 10 fair ranges, real +9.5%
-battery drift vs seed; evidence: `docs/phase3_monitor_run.log`); advance this line only when
-the phase's verify gate (section 5) passes, and update it in the same commit.
+**CURRENT PHASE: 5** — Phase 4 gate passed 2026-06-12 (full_cycle ends in a live cited.md
+publish, every number cited:
+https://cited.md/article/fair-price-report-2018-honda-civic-repairs-2026-06-12 ; evidence:
+`docs/phase4_publish_run.log`); advance this line only when the phase's verify gate
+(section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
 > but that file is NOT in the repo. This file is the surviving record of it. Repo reality wins.
@@ -42,9 +43,14 @@ workflow/tasks.py    Render Workflow tasks only: monitor, benchmark, publish,
                      full_cycle. No web handlers, no payment logic.
 web/main.py          (planned) FastAPI: POST /verdict (x402-gated), GET /health.
                      Never scrapes, never computes benchmarks inline; reads ClickHouse only.
-adapters/            (planned) senso.py, payment.py, notify.py. ALL third-party fragility
-                     (Senso, x402/CDP, Composio) quarantined here behind small documented
-                     interfaces. Nothing outside adapters/ imports those SDKs directly.
+adapters/            senso.py (live); payment.py, notify.py (planned). ALL third-party
+                     fragility (Senso, x402/CDP, Composio) quarantined here behind small
+                     documented interfaces. Nothing outside adapters/ imports those SDKs
+                     directly. senso.py mirrors the official CLI's HTTP calls
+                     (apiv2.senso.ai/api/v1): find-or-create geo question ->
+                     content-engine/publish with content_id reuse, so each cycle UPDATES
+                     the one living cited.md article. Gist fallback labeled, needs
+                     GITHUB_TOKEN.
 buyer_agent/buy.py   (planned) Demo buyer: hits /verdict, gets 402, pays, prints cited verdict.
 data/seed_load.py    Cowork CSVs -> ClickHouse day-zero seed. Prints real CSV headers
                      before mapping anything. Day-zero ONLY: drops + recreates all 4

@@ -155,11 +155,84 @@ async def compute_benchmarks() -> dict:
     return bench
 
 
+def _render_report(bench: dict) -> str:
+    """Markdown fair-price report. Every number cites source_url + retrieved_at."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    rate = bench["labor_rate"]
+    lines = [
+        f"# Fair-Price Report: 2018 Honda Civic Repairs — {today}",
+        "",
+        "**How to read this:** every dollar figure below was retrieved from a real,",
+        "linked source at the stated time — live PartsGeek retail listings for parts,",
+        "published reference ranges for labor hours, and a 2025 industry survey for the",
+        f"national shop rate (**${rate:.2f}/hr**, [source]({bench['labor_rate_source_url']})).",
+        "Fair ranges are *ranges* because the sources are ranges; nothing here is",
+        "modeled, estimated, or invented. Jobs we cannot source are marked honestly.",
+        "",
+    ]
+    for job, e in bench["jobs"].items():
+        lines.append(f"## {job}")
+        if e["status"] == "no_data":
+            lines.append("`no_data` — no sourced labor hours for this job; no judgment offered.\n")
+            continue
+        h = e["hours"]
+        if e["status"] == "labor_only":
+            lines.append(
+                f"**Fair labor range: ${e['fair_low']:.2f}–${e['fair_high']:.2f}** "
+                f"(no parts component — no retail listings tracked for this service)."
+            )
+        else:
+            n = len(e["parts_sources"])
+            lines.append(
+                f"**Fair range: ${e['fair_low']:.2f}–${e['fair_high']:.2f}** "
+                f"(parts ${e['parts_low']:.2f}–${e['parts_high']:.2f} across {n} "
+                f"source{'s' if n != 1 else ''} + labor)."
+            )
+            if "drift_pct_since_prev_run" in e:
+                d = e["drift_pct_since_prev_run"]
+                note = f"{d:+.1f}% since the previous cycle" if d else "unchanged since the previous cycle"
+                lines.append(f"Parts price drift: {note}.")
+            lines.append("Parts sources:")
+            for s in e["parts_sources"]:
+                lines.append(
+                    f"- ${s['price']:.2f} — [{s['source_url']}]({s['source_url']}) "
+                    f"(retrieved {s['retrieved_at']} UTC)"
+                )
+        lines.append(
+            f"Labor: {h['low']:.1f}–{h['high']:.1f} book-hours "
+            f"([source]({h['source_url']})) × ${rate:.2f}/hr "
+            f"([source]({bench['labor_rate_source_url']}))."
+        )
+        lines.append("")
+    lines += [
+        "---",
+        "",
+        "*Report generated autonomously by The Parts Oracle each monitoring cycle.*",
+        "",
+        "*Powered by Senso — your AI-searchable knowledge base.*",
+    ]
+    return "\n".join(lines)
+
+
 @app.task
-async def publish_report() -> dict:
-    """Stub: will render the cited report and publish via adapters/senso.py (Phase 4)."""
-    print(f"[{_now()}] publish_report: (stub, nothing published)")
-    return {"url": None, "stub": True}
+async def publish_report(benchmarks: dict) -> dict:
+    """Render the cited fair-price report and publish via adapters/senso.py."""
+    from adapters.senso import PublishError, publish_report as publish
+
+    markdown = _render_report(benchmarks)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    title = f"Fair-Price Report: 2018 Honda Civic Repairs ({today})"
+    summary = (
+        "Live, fully-cited fair-price ranges for common 2018 Honda Civic repairs, "
+        "recomputed each cycle from retrieved PartsGeek listings and sourced labor data."
+    )
+    try:
+        result = await asyncio.to_thread(publish, markdown, title, summary)
+    except PublishError as exc:
+        print(f"[{_now()}] publish_report FAILED (cycle continues): {exc}")
+        return {"url": None, "mode": "failed", "error": str(exc)[:300]}
+    print(f"[{_now()}] publish_report [{result['mode']}]: {result['url']}")
+    return result
 
 
 @app.task
@@ -169,7 +242,7 @@ async def full_cycle() -> dict:
     print(f"[{started}] full_cycle: start")
     monitored = await monitor_prices()
     benchmarks = await compute_benchmarks()
-    published = await publish_report()
+    published = await publish_report(benchmarks)
     finished = _now()
     print(f"[{finished}] full_cycle: done")
     return {
