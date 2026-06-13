@@ -41,9 +41,11 @@ shared/benchmarks.py Fair-range math from really-retrieved rows ONLY. Used by th
                      columns (e.g. price_history.retrieved_at) cannot be UPDATEd.
 workflow/tasks.py    Render Workflow tasks only: monitor, benchmark, publish,
                      full_cycle. No web handlers, no payment logic.
-web/main.py          (planned) FastAPI: POST /verdict (x402-gated), GET /health.
+web/main.py          FastAPI: POST /verdict (payment-gated), GET /health.
                      Never scrapes, never computes benchmarks inline; reads ClickHouse only.
-adapters/            senso.py (live); payment.py, notify.py (planned). ALL third-party
+shared/extract.py    Claude quote extraction (claude-sonnet-4-6, structured output,
+                     enum from shared/jobs.py). Classifies only; never sources a number.
+adapters/            senso.py, payment.py, notify.py (all live). ALL third-party
                      fragility (Senso, x402/CDP, Composio) quarantined here behind small
                      documented interfaces. Nothing outside adapters/ imports those SDKs
                      directly. senso.py mirrors the official CLI's HTTP calls
@@ -51,7 +53,7 @@ adapters/            senso.py (live); payment.py, notify.py (planned). ALL third
                      content-engine/publish with content_id reuse, so each cycle UPDATES
                      the one living cited.md article. Gist fallback labeled, needs
                      GITHUB_TOKEN.
-buyer_agent/buy.py   (planned) Demo buyer: hits /verdict, gets 402, pays, prints cited verdict.
+buyer_agent/buy.py   Demo buyer: hits /verdict, gets 402, pays, prints cited verdict.
 data/seed_load.py    Cowork CSVs -> ClickHouse day-zero seed. Prints real CSV headers
                      before mapping anything. Day-zero ONLY: drops + recreates all 4
                      tables — never re-run once price_history has live cycles.
