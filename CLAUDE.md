@@ -7,11 +7,10 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 5** — Phase 4 gate passed 2026-06-12 (full_cycle ends in a live cited.md
-publish, every number cited:
-https://cited.md/article/fair-price-report-2018-honda-civic-repairs-2026-06-12 ; evidence:
-`docs/phase4_publish_run.log`); advance this line only when the phase's verify gate
-(section 5) passes, and update it in the same commit.
+**CURRENT PHASE: 6** — Phase 5 gate passed 2026-06-12 (buy.py: 402 -> simulated pay ->
+cited verdict on the $1,255 sample quote [3 flagged / 2 verified / 1 unmapped, TOTAL
+excluded] -> Telegram ping delivered via Composio); advance this line only when the
+phase's verify gate (section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
 > but that file is NOT in the repo. This file is the surviving record of it. Repo reality wins.
