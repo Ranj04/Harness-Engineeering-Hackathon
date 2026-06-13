@@ -7,7 +7,9 @@ cannot source come back as unmapped / no_data — never a guess.
 """
 
 import asyncio
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import FastAPI, Header
 from fastapi.responses import JSONResponse
@@ -21,6 +23,21 @@ from shared.extract import extract_items
 from shared.jobs import UNMAPPED
 
 app = FastAPI(title="The Parts Oracle")
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def _extract_with_cache_fallback(quote_text: str) -> tuple[list[dict], str]:
+    """Claude extraction; if it fails AND the quote is the known demo sample,
+    fall back to the pre-run cached extraction — labeled, never silent."""
+    try:
+        return extract_items(quote_text), "claude"
+    except Exception:
+        sample = (DATA_DIR / "sample_quote.txt").read_text()
+        if quote_text.strip() == sample.strip():
+            cached = json.loads((DATA_DIR / "cached_sample_extraction.json").read_text())
+            return cached["items"], "cache_fallback"
+        raise
 
 
 class QuoteIn(BaseModel):
@@ -100,7 +117,9 @@ async def verdict(quote: QuoteIn, x_payment: str | None = Header(default=None)):
             content={"error": "payment required", "payment": gate["instructions"]},
         )
 
-    items = await asyncio.to_thread(extract_items, quote.quote_text)
+    items, extraction_source = await asyncio.to_thread(
+        _extract_with_cache_fallback, quote.quote_text
+    )
     bench = await asyncio.to_thread(compute_benchmarks, get_client())
     result = _judge(items, bench)
 
@@ -117,5 +136,6 @@ async def verdict(quote: QuoteIn, x_payment: str | None = Header(default=None)):
         "summary": summary,
         "receipt": gate["receipt"],
         "notified": notify,
+        "extraction_source": extraction_source,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

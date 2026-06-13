@@ -1,0 +1,207 @@
+{
+  "verdict": {
+    "items": [
+      {
+        "description": "Front brake pads replacement",
+        "job": "Front brake pads (per axle)",
+        "quoted_price": 389.99,
+        "fair_low": 179.79,
+        "fair_high": 215.79,
+        "provenance": {
+          "labor_rate": 142.82000732421875,
+          "labor_rate_source_url": "https://myautogms.com/blog/auto-repair-labor-rates-by-state-2025-guide",
+          "hours": {
+            "low": 1.0,
+            "high": 1.0,
+            "source_url": "https://www.tomorrowstechnician.com/undercover-it-all-adds-up-the-math-behind-brake-replacement-service/"
+          },
+          "parts_sources": [
+            {
+              "price": 72.97000122070312,
+              "source_url": "https://www.partsgeek.com/hpx1s4s-honda-civic-brake-pad-set.html",
+              "retrieved_at": "2026-06-13 00:20:46"
+            },
+            {
+              "price": 69.8499984741211,
+              "source_url": "https://www.partsgeek.com/5njd3pm-honda-civic-brake-pad-set.html",
+              "retrieved_at": "2026-06-13 00:20:48"
+            },
+            {
+              "price": 36.970001220703125,
+              "source_url": "https://www.partsgeek.com/39zpsh4-honda-civic-brake-pad-set.html",
+              "retrieved_at": "2026-06-13 00:20:45"
+            }
+          ]
+        },
+        "status": "flagged",
+        "pct_over_fair_high": 80.7
+      },
+      {
+        "description": "Front brake rotors (pair)",
+        "job": "Brake rotors (pair)",
+        "quoted_price": 429.99,
+        "fair_low": 246.2,
+        "fair_high": 378.61,
+        "provenance": {
+          "labor_rate": 142.82000732421875,
+          "labor_rate_source_url": "https://myautogms.com/blog/auto-repair-labor-rates-by-state-2025-guide",
+          "hours": {
+            "low": 1.5,
+            "high": 2.0,
+            "source_url": "https://engineerfix.com/how-long-does-it-take-to-replace-brakes-and-rotors/"
+          },
+          "parts_sources": [
+            {
+              "price": 92.97000122070312,
+              "source_url": "https://www.partsgeek.com/xv641y5-honda-civic-brake-rotor.html",
+              "retrieved_at": "2026-06-13 00:20:52"
+            },
+            {
+              "price": 31.969999313354492,
+              "source_url": "https://www.partsgeek.com/2363hth-honda-civic-brake-rotor.html",
+              "retrieved_at": "2026-06-13 00:20:54"
+            },
+            {
+              "price": 65.97000122070312,
+              "source_url": "https://www.partsgeek.com/1cm9bs3-honda-civic-brake-rotor.html",
+              "retrieved_at": "2026-06-13 00:20:50"
+            }
+          ]
+        },
+        "status": "flagged",
+        "pct_over_fair_high": 13.6
+      },
+      {
+        "description": "Engine air filter replacement",
+        "job": "Engine air filter",
+        "quoted_price": 119.99,
+        "fair_low": 57.82,
+        "fair_high": 103.38,
+        "provenance": {
+          "labor_rate": 142.82000732421875,
+          "labor_rate_source_url": "https://myautogms.com/blog/auto-repair-labor-rates-by-state-2025-guide",
+          "hours": {
+            "low": 0.30000001192092896,
+            "high": 0.5,
+            "source_url": "https://jerry.ai/car-repair/estimates/engine-air-filter/"
+          },
+          "parts_sources": [
+            {
+              "price": 31.969999313354492,
+              "source_url": "https://www.partsgeek.com/49qd197-honda-civic-air-filter.html",
+              "retrieved_at": "2026-06-13 00:21:00"
+            },
+            {
+              "price": 14.970000267028809,
+              "source_url": "https://www.partsgeek.com/bmcnsvl-honda-civic-air-filter.html",
+              "retrieved_at": "2026-06-13 00:20:56"
+            },
+            {
+              "price": 16.969999313354492,
+              "source_url": "https://www.partsgeek.com/vt6k9cl-honda-civic-air-filter.html",
+              "retrieved_at": "2026-06-13 00:20:58"
+            }
+          ]
+        },
+        "status": "flagged",
+        "pct_over_fair_high": 16.1
+      },
+      {
+        "description": "Cabin air filter replacement",
+        "job": "Cabin air filter",
+        "quoted_price": 89.99,
+        "fair_low": 82.38,
+        "fair_high": 169.79,
+        "provenance": {
+          "labor_rate": 142.82000732421875,
+          "labor_rate_source_url": "https://myautogms.com/blog/auto-repair-labor-rates-by-state-2025-guide",
+          "hours": {
+            "low": 0.5,
+            "high": 1.0,
+            "source_url": "https://www.partcatalog.com/blogs/hvac/cabin-air-filter-replacement-cost-what-youll-actually-pay"
+          },
+          "parts_sources": [
+            {
+              "price": 26.969999313354492,
+              "source_url": "https://www.partsgeek.com/p6h9nvd-honda-civic-cabin-air-filter.html",
+              "retrieved_at": "2026-06-13 00:21:05"
+            },
+            {
+              "price": 23.969999313354492,
+              "source_url": "https://www.partsgeek.com/bp6hg5p-honda-civic-cabin-air-filter.html",
+              "retrieved_at": "2026-06-13 00:21:03"
+            },
+            {
+              "price": 10.970000267028809,
+              "source_url": "https://www.partsgeek.com/x9127hn-honda-civic-cabin-air-filter.html",
+              "retrieved_at": "2026-06-13 00:21:06"
+            }
+          ]
+        },
+        "status": "verified"
+      },
+      {
+        "description": "Spark plugs replacement (4-cyl)",
+        "job": "Spark plugs (4-cyl)",
+        "quoted_price": 189.99,
+        "fair_low": 129.23,
+        "fair_high": 212.33,
+        "provenance": {
+          "labor_rate": 142.82000732421875,
+          "labor_rate_source_url": "https://myautogms.com/blog/auto-repair-labor-rates-by-state-2025-guide",
+          "hours": {
+            "low": 0.800000011920929,
+            "high": 1.2000000476837158,
+            "source_url": "https://urbsgarage.com/how-long-does-it-take-to-change-a-spark-plug/"
+          },
+          "parts_sources": [
+            {
+              "price": 40.95000076293945,
+              "source_url": "https://www.partsgeek.com/bd2xmk9-honda-civic-spark-plug-set.html",
+              "retrieved_at": "2026-06-13 00:21:12"
+            },
+            {
+              "price": 27.950000762939453,
+              "source_url": "https://www.partsgeek.com/31yfstz-honda-civic-spark-plug-set.html",
+              "retrieved_at": "2026-06-13 00:21:10"
+            },
+            {
+              "price": 14.970000267028809,
+              "source_url": "https://www.partsgeek.com/j5pkgl8-honda-civic-spark-plug.html",
+              "retrieved_at": "2026-06-13 00:21:09"
+            }
+          ]
+        },
+        "status": "verified"
+      },
+      {
+        "description": "Shop supplies & environmental fees",
+        "job": "unmapped",
+        "quoted_price": 35.0,
+        "status": "unmapped",
+        "note": "Not a job this oracle tracks \u2014 no judgment offered."
+      }
+    ],
+    "status_counts": {
+      "flagged": 3,
+      "verified": 2,
+      "unmapped": 1
+    },
+    "judged_quoted_total": 1219.95,
+    "fair_total_low": 695.42,
+    "fair_total_high": 1079.9
+  },
+  "summary": "Parts Oracle verdict: quoted $1219.95 on judged items vs fair $695.42-1079.90 (3 flagged, 2 verified)",
+  "receipt": {
+    "mode": "simulated",
+    "amount_usd": "0.05",
+    "tx_id": "sim-c862f0f72a64409f",
+    "payment_nonce": "simulated-0b61dde75b9f",
+    "settled_at": "2026-06-13T00:34:44+00:00",
+    "note": "SIMULATED payment \u2014 no real funds moved. Labeled per integrity rule."
+  },
+  "notified": {
+    "sent": true
+  },
+  "generated_at": "2026-06-13T00:34:52+00:00"
+}

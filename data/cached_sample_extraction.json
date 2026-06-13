@@ -1,0 +1,36 @@
+{
+ "cached_at": "2026-06-12",
+ "note": "Pre-run extraction of data/sample_quote.txt \u2014 demo fallback if Claude is unreachable on stage. Used ONLY for the exact sample quote, and labeled extraction_source=cache_fallback.",
+ "items": [
+  {
+   "description": "Front brake pads replacement",
+   "job": "Front brake pads (per axle)",
+   "quoted_price": 389.99
+  },
+  {
+   "description": "Front brake rotors (pair)",
+   "job": "Brake rotors (pair)",
+   "quoted_price": 429.99
+  },
+  {
+   "description": "Engine air filter replacement",
+   "job": "Engine air filter",
+   "quoted_price": 119.99
+  },
+  {
+   "description": "Cabin air filter replacement",
+   "job": "Cabin air filter",
+   "quoted_price": 89.99
+  },
+  {
+   "description": "Spark plugs replacement (4-cyl)",
+   "job": "Spark plugs (4-cyl)",
+   "quoted_price": 189.99
+  },
+  {
+   "description": "Shop supplies & environmental fees",
+   "job": "unmapped",
+   "quoted_price": 35.0
+  }
+ ]
+}
