@@ -1,57 +1,163 @@
 """Render Workflow tasks: monitor, benchmark, publish, full_cycle.
 
-Phase 2 skeleton — tasks are logging stubs; real logic arrives in Phases 3-4.
 Run via the Render CLI local task server (per docs/workflows-local-development):
 
-    .tools/render workflows dev -- ".venv/bin/render-workflows workflow.tasks:app"
-    .tools/render workflows tasks list --local
-    .tools/render workflows start <task> --local
+    .tools/render workflows dev -o text --confirm -- "$PWD/.venv/bin/render-workflows" "workflow.tasks:app"
+    .tools/render workflows start full_cycle --local -o text --input='[]'
 
 No web handlers, no payment logic here — Workflow tasks only.
+
+Scraping etiquette (law): only shared/jobs.py product URLs, one fetch per URL
+per cycle, ~2s spacing between fetches GLOBALLY (monitor_prices pre-assigns
+each URL a time slot so parallel subtasks never burst), real browser
+user-agent. On any failure: log and continue — last-known prices in
+price_history keep benchmarks alive; the cycle never crashes.
 """
 
 import asyncio
+import json
+import re
 from datetime import datetime, timezone
 
+import requests
 from render_sdk import Workflows
 
+from shared.benchmarks import compute_benchmarks as compute_from_db
+from shared.db import DB, get_client
 from shared.jobs import PRODUCT_URLS
 
 app = Workflows()
+
+FETCH_SPACING_S = 2.0
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
+LDJSON_RE = re.compile(
+    r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL
+)
+PRICE_FALLBACK_RE = re.compile(r'"price"\s*:\s*"(\d+\.\d{2})"')
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _parse_price(html: str) -> float | None:
+    """Price from JSON-LD Product offers; regex fallback. None means unparseable."""
+    for block in LDJSON_RE.findall(html):
+        try:
+            data = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        items = data if isinstance(data, list) else [data]
+        for item in items:
+            if isinstance(item, dict) and item.get("@type") == "Product":
+                offers = item.get("offers") or {}
+                price = (offers[0] if isinstance(offers, list) else offers).get("price")
+                if price is not None:
+                    return float(price)
+    m = PRICE_FALLBACK_RE.search(html)
+    return float(m.group(1)) if m else None
+
+
+def _fetch_price(url: str) -> float | None:
+    resp = requests.get(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
+        timeout=20,
+    )
+    if not resp.ok:
+        print(f"[{_now()}] fetch HTTP {resp.status_code}: {url} — keeping last-known")
+        return None
+    price = _parse_price(resp.text)
+    if price is None:
+        print(f"[{_now()}] parse failed: {url} — keeping last-known")
+    return price
+
+
 @app.task
-async def monitor_job(job: str) -> dict:
-    """Stub: will fetch this job's PartsGeek product URLs and insert prices."""
-    urls = PRODUCT_URLS.get(job, [])
-    print(f"[{_now()}] monitor_job({job!r}): {len(urls)} product URLs (stub, no fetch)")
-    return {"job": job, "urls": len(urls), "fetched": 0, "stub": True}
+async def monitor_job(job: str, url_delays: list, run_id: str) -> dict:
+    """Fetch this job's product URLs at pre-assigned time slots; insert retrieved rows."""
+    fetched, failed = [], 0
+    started = asyncio.get_event_loop().time()
+    for url, delay in url_delays:
+        wait = delay - (asyncio.get_event_loop().time() - started)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        try:
+            price = await asyncio.to_thread(_fetch_price, url)
+        except Exception as exc:  # noqa: BLE001 — degrade, never die
+            print(f"[{_now()}] fetch error {url}: {str(exc)[:100]} — keeping last-known")
+            price = None
+        if price is None:
+            failed += 1
+            continue
+        # tz-aware: clickhouse-connect misreads naive datetimes as local time
+        retrieved_at = datetime.now(timezone.utc)
+        fetched.append((url, price, retrieved_at))
+        print(f"[{_now()}] {job}: ${price:.2f} <- {url}")
+
+    if fetched:
+        client = get_client()
+        client.insert(
+            f"{DB}.price_history",
+            [(job, p, u, t, run_id) for u, p, t in fetched],
+            column_names=["job", "parts_price", "source_url", "retrieved_at", "run_id"],
+        )
+        client.insert(
+            f"{DB}.ref_parts",
+            [(job, p, "2018 Honda Civic", "PartsGeek", u, t) for u, p, t in fetched],
+            column_names=["job", "parts_price", "vehicle", "source", "source_url", "retrieved_at"],
+        )
+    return {"job": job, "fetched": len(fetched), "failed": failed}
 
 
 @app.task
 async def monitor_prices() -> dict:
-    """Stub: fans out one parallel monitor_job subtask per part-based job."""
-    jobs = list(PRODUCT_URLS)
-    print(f"[{_now()}] monitor_prices: spawning {len(jobs)} parallel monitor_job subtasks")
-    results = await asyncio.gather(*(monitor_job(j) for j in jobs))
-    print(f"[{_now()}] monitor_prices: {len(results)} subtasks done")
-    return {"jobs": len(results), "stub": True}
+    """Fan out one parallel monitor_job per part-based job.
+
+    Every (job, url) pair gets a global time slot FETCH_SPACING_S apart, so the
+    parallel subtasks together still hit PartsGeek at ~one request per 2s.
+    """
+    run_id = "run-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    slot = 0
+    assignments: list[tuple[str, list]] = []
+    for job, urls in PRODUCT_URLS.items():
+        url_delays = []
+        for url in urls:
+            url_delays.append([url, slot * FETCH_SPACING_S])
+            slot += 1
+        assignments.append((job, url_delays))
+
+    print(f"[{_now()}] monitor_prices {run_id}: {len(assignments)} parallel jobs, "
+          f"{slot} URLs, one fetch per {FETCH_SPACING_S}s")
+    results = await asyncio.gather(
+        *(monitor_job(job, url_delays, run_id) for job, url_delays in assignments)
+    )
+    fetched = sum(r["fetched"] for r in results)
+    failed = sum(r["failed"] for r in results)
+    print(f"[{_now()}] monitor_prices {run_id}: {fetched} prices retrieved, {failed} kept last-known")
+    return {"run_id": run_id, "jobs": len(results), "fetched": fetched, "failed": failed}
 
 
 @app.task
 async def compute_benchmarks() -> dict:
-    """Stub: will compute fair ranges from ClickHouse rows (parts + rate x hours)."""
-    print(f"[{_now()}] compute_benchmarks: (stub, no ClickHouse read)")
-    return {"benchmarks": 0, "stub": True}
+    """Fair ranges from freshly-retrieved ClickHouse rows (shared/benchmarks.py)."""
+    bench = await asyncio.to_thread(compute_from_db, get_client())
+    ok = [j for j, e in bench["jobs"].items() if e["status"] == "ok"]
+    drifts = {j: e["drift_pct_since_prev_run"] for j, e in bench["jobs"].items()
+              if "drift_pct_since_prev_run" in e}
+    print(f"[{_now()}] compute_benchmarks: {len(ok)} jobs with full fair ranges, "
+          f"rate ${bench['labor_rate']:.2f}/hr")
+    for j, d in drifts.items():
+        print(f"[{_now()}]   drift: {j} parts {d:+.1f}% since previous run")
+    return bench
 
 
 @app.task
 async def publish_report() -> dict:
-    """Stub: will render the cited report and publish via adapters/senso.py."""
+    """Stub: will render the cited report and publish via adapters/senso.py (Phase 4)."""
     print(f"[{_now()}] publish_report: (stub, nothing published)")
     return {"url": None, "stub": True}
 
@@ -70,7 +176,8 @@ async def full_cycle() -> dict:
         "started": started,
         "finished": finished,
         "monitored": monitored,
-        "benchmarks": benchmarks,
         "published": published,
-        "stub": True,
+        "benchmark_jobs_ok": sum(
+            1 for e in benchmarks["jobs"].values() if e["status"] == "ok"
+        ),
     }

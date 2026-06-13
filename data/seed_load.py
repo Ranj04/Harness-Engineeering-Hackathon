@@ -65,7 +65,8 @@ def read_csv(name: str) -> list[dict]:
 
 
 def to_dt(date_str: str) -> datetime:
-    return datetime.strptime(date_str.strip(), "%Y-%m-%d")
+    # tz-aware: clickhouse-connect misreads naive datetimes as local time
+    return datetime.strptime(date_str.strip(), "%Y-%m-%d").replace(tzinfo=timezone.utc)
 
 
 def norm_or_log(raw: str, ctx: str) -> str | None:

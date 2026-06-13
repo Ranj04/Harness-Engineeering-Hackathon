@@ -7,10 +7,10 @@ via an x402-paid endpoint, to humans and to other agents. Built for the Harness 
 Hackathon (June 2026): 3-minute demo, judged on Autonomy / Idea / Technical / Tool Use (3+) /
 Presentation. Render Workflows is the autonomy spine (prize-mandatory).
 
-**CURRENT PHASE: 3** — Phase 2 gate passed 2026-06-12 (chained `full_cycle` on the Render CLI
-local task server, 10 parallel monitor_job subtasks; evidence:
-`docs/phase2_local_task_server.log`); advance this line only when the phase's verify gate
-(section 5) passes, and update it in the same commit.
+**CURRENT PHASE: 4** — Phase 3 gate passed 2026-06-12 (live monitor: 26/26 PartsGeek prices
+retrieved at 2s global spacing, fresh `price_history` rows, 10 fair ranges, real +9.5%
+battery drift vs seed; evidence: `docs/phase3_monitor_run.log`); advance this line only when
+the phase's verify gate (section 5) passes, and update it in the same commit.
 
 > Divergence note: the build plan was authored as `docs/parts_oracle_event_master_prompt.md`
 > but that file is NOT in the repo. This file is the surviving record of it. Repo reality wins.
@@ -31,6 +31,13 @@ Modules marked (planned) do not exist yet — create them only when their phase 
 shared/jobs.py       Canonical 17 jobs + "unmapped" + PartsGeek product URLs.
                      SINGLE source of truth for job names. A job-name string literal
                      anywhere else in the repo is a bug.
+shared/db.py         ClickHouse client factory — the one connection pattern.
+shared/benchmarks.py Fair-range math from really-retrieved rows ONLY. Used by the
+                     benchmark task now, the verdict endpoint later. ClickHouse gotchas
+                     learned: never alias an aggregate back to its own column name
+                     (ILLEGAL_AGGREGATION); always insert tz-AWARE datetimes
+                     (clickhouse-connect reads naive as local time); ORDER BY-key
+                     columns (e.g. price_history.retrieved_at) cannot be UPDATEd.
 workflow/tasks.py    Render Workflow tasks only: monitor, benchmark, publish,
                      full_cycle. No web handlers, no payment logic.
 web/main.py          (planned) FastAPI: POST /verdict (x402-gated), GET /health.
