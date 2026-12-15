@@ -4,16 +4,26 @@ Never scrapes, never computes benchmarks inline — fair ranges come from
 shared/benchmarks.py over ClickHouse rows. Every judged item carries the
 source rows (URL + retrieved_at) its judgment was computed from. Items we
 cannot source come back as unmapped / no_data — never a guess.
+
+Abuse limits (each paid call spends Anthropic tokens and sends a Telegram
+message): quote_text and X-Payment are size-capped, paid calls are rate
+limited per client IP and globally, and upstream failures return clean
+JSON errors instead of a 500.
 """
 
 import asyncio
 import json
+import logging
+import os
+import threading
+import time
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from adapters.notify import send_telegram
 from adapters.payment import check_payment
@@ -23,8 +33,63 @@ from shared.extract import extract_items
 from shared.jobs import UNMAPPED
 
 app = FastAPI(title="The Parts Oracle")
+log = logging.getLogger("parts_oracle.web")
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+MAX_QUOTE_CHARS = 20_000
+MAX_PAYMENT_HEADER_CHARS = 128
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(1, int(os.getenv(name, default)))
+    except ValueError:
+        return default
+
+
+class RateLimiter:
+    """In-memory sliding window: at most `per_client` paid calls per client and
+    `global_limit` paid calls in total per `window_s` seconds. Per process only."""
+
+    def __init__(self, per_client: int, global_limit: int, window_s: float = 60.0):
+        self.per_client = per_client
+        self.global_limit = global_limit
+        self.window_s = window_s
+        self._lock = threading.Lock()
+        self._clients: dict[str, deque] = {}
+        self._all: deque = deque()
+
+    def _trim(self, q: deque, now: float) -> None:
+        while q and now - q[0] >= self.window_s:
+            q.popleft()
+
+    def allow(self, client: str) -> tuple[bool, int]:
+        """(allowed, retry_after_seconds). Records the call when allowed."""
+        now = time.monotonic()
+        with self._lock:
+            self._trim(self._all, now)
+            for key in [k for k, q in self._clients.items() if not q or now - q[-1] >= self.window_s]:
+                del self._clients[key]
+            q = self._clients.setdefault(client, deque())
+            self._trim(q, now)
+            for bucket, limit in ((q, self.per_client), (self._all, self.global_limit)):
+                if len(bucket) >= limit:
+                    return False, max(1, int(self.window_s - (now - bucket[0])) + 1)
+            q.append(now)
+            self._all.append(now)
+            return True, 0
+
+
+verdict_limiter = RateLimiter(
+    per_client=_env_int("VERDICT_RATE_PER_CLIENT_PER_MIN", 5),
+    global_limit=_env_int("VERDICT_RATE_GLOBAL_PER_MIN", 30),
+)
+
+
+def _error(status: int, error: str, reason: str, headers: dict | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": error, "reason": reason},
+                        headers=headers)
 
 
 def _extract_with_cache_fallback(quote_text: str) -> tuple[list[dict], str]:
@@ -41,7 +106,7 @@ def _extract_with_cache_fallback(quote_text: str) -> tuple[list[dict], str]:
 
 
 class QuoteIn(BaseModel):
-    quote_text: str
+    quote_text: str = Field(min_length=1, max_length=MAX_QUOTE_CHARS)
 
 
 def _judge(items: list[dict], bench: dict) -> dict:
@@ -109,19 +174,54 @@ def health() -> dict:
 
 
 @app.post("/verdict")
-async def verdict(quote: QuoteIn, x_payment: str | None = Header(default=None)):
-    gate = check_payment(x_payment)
+async def verdict(
+    quote: QuoteIn, request: Request, x_payment: str | None = Header(default=None)
+):
+    if not quote.quote_text.strip():
+        return _error(422, "invalid quote", "quote_text is blank")
+    if x_payment is not None and len(x_payment) > MAX_PAYMENT_HEADER_CHARS:
+        return _error(400, "invalid payment header",
+                      f"X-Payment is longer than {MAX_PAYMENT_HEADER_CHARS} characters")
+
+    try:
+        gate = check_payment(x_payment)
+    except (RuntimeError, NotImplementedError) as exc:
+        log.warning("payment adapter unavailable: %s", exc)
+        return _error(501, "payment unavailable",
+                      "The configured payment mode is not available on this server.")
     if not gate["paid"]:
         return JSONResponse(
             status_code=402,
             content={"error": "payment required", "payment": gate["instructions"]},
         )
 
-    items, extraction_source = await asyncio.to_thread(
-        _extract_with_cache_fallback, quote.quote_text
-    )
-    bench = await asyncio.to_thread(compute_benchmarks, get_client())
-    result = _judge(items, bench)
+    allowed, retry_after = verdict_limiter.allow(request.client.host if request.client else "unknown")
+    if not allowed:
+        return _error(429, "rate limited", "Too many verdict requests; retry later.",
+                      headers={"Retry-After": str(retry_after)})
+
+    try:
+        items, extraction_source = await asyncio.to_thread(
+            _extract_with_cache_fallback, quote.quote_text
+        )
+    except Exception as exc:  # noqa: BLE001 — upstream failure, not a server bug
+        log.warning("quote extraction failed: %s", str(exc)[:200])
+        return _error(502, "extraction unavailable",
+                      "Quote extraction failed upstream; no verdict was produced.")
+    try:
+        bench = await asyncio.to_thread(compute_benchmarks, get_client())
+    except Exception as exc:  # noqa: BLE001
+        log.warning("benchmark lookup failed: %s", str(exc)[:200])
+        return _error(503, "benchmarks unavailable",
+                      "Reference price data is unreachable; no verdict was produced.")
+    if "error" in bench:
+        return _error(503, "benchmarks unavailable", bench["error"])
+    try:
+        result = _judge(items, bench)
+    except (KeyError, TypeError, ValueError) as exc:
+        log.warning("extraction returned malformed items: %s", exc)
+        return _error(502, "extraction unavailable",
+                      "Quote extraction returned malformed items; no verdict was produced.")
 
     flagged = result["status_counts"].get("flagged", 0)
     summary = (

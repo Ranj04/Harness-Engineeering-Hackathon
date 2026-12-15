@@ -7,6 +7,10 @@ PAYMENT_MODE=simulated (default): mimics the x402 flow shape — unpaid requests
 get 402 instructions, a retry with the X-Payment header gets a receipt that is
 ALWAYS labeled {"mode": "simulated"}. Never presented as a real payment.
 
+Simulated payments cost the caller nothing, so they are refused when the app
+runs on Render (the RENDER env var is set there) unless the operator opts in
+with ALLOW_SIMULATED_PAYMENTS=true. Locally they stay on, so the demo works.
+
 PAYMENT_MODE=real: requires CDP/x402 credentials; not implemented until the
 event provides them — fails loudly rather than pretending.
 """
@@ -27,6 +31,13 @@ def mode() -> str:
     return os.getenv("PAYMENT_MODE", "simulated")
 
 
+def simulated_allowed() -> bool:
+    flag = os.getenv("ALLOW_SIMULATED_PAYMENTS", "").strip().lower()
+    if flag:
+        return flag in ("1", "true", "yes")
+    return not os.getenv("RENDER")  # fail closed when deployed on Render
+
+
 def check_payment(payment_header: str | None) -> dict:
     if mode() == "real":
         if not (os.getenv("CDP_API_KEY_ID") and os.getenv("CDP_API_KEY_SECRET")):
@@ -38,6 +49,19 @@ def check_payment(payment_header: str | None) -> dict:
             "Real x402 settlement not implemented (no CDP test credentials at the event). "
             "The adapter boundary is here; swap in the x402 SDK without touching web/main.py."
         )
+
+    if not simulated_allowed():
+        return {
+            "paid": False,
+            "instructions": {
+                "scheme": "x402-simulated",
+                "price_usd": PRICE_USD,
+                "network": NETWORK,
+                "mode": "simulated",
+                "how": "Simulated payments are disabled on this deployment "
+                       "(set ALLOW_SIMULATED_PAYMENTS=true to enable them).",
+            },
+        }
 
     if payment_header and payment_header.startswith("simulated-"):
         return {
