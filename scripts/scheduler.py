@@ -16,7 +16,7 @@ import functools
 import time
 from datetime import datetime, timezone
 
-from render_sdk import Render
+from render import Render
 
 print = functools.partial(print, flush=True)  # unbuffered: the log IS the evidence
 
@@ -38,7 +38,10 @@ def main() -> None:
         n += 1
         print(f"[{now()}] scheduler: triggering cycle #{n}")
         try:
-            result = render.workflows.run_task("full_cycle", [])
+            run = render.workflows.run_task("full_cycle", [])
+            # render 1.x returns TaskRunDetails; the task's return value is results[0]
+            results = getattr(run, "results", None) or []
+            result = results[0] if results else None
             published = (result or {}).get("published", {}) if isinstance(result, dict) else {}
             print(f"[{now()}] scheduler: cycle #{n} completed — "
                   f"report [{published.get('mode')}] {published.get('url')}")

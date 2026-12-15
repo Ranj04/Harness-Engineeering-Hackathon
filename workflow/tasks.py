@@ -20,7 +20,7 @@ import re
 from datetime import datetime, timezone
 
 import requests
-from render_sdk import Workflows
+from render import TaskContext, Workflows
 
 from shared.benchmarks import compute_benchmarks as compute_from_db
 from shared.db import DB, get_client
@@ -77,7 +77,7 @@ def _fetch_price(url: str) -> float | None:
 
 
 @app.task
-async def monitor_job(job: str, url_delays: list, run_id: str) -> dict:
+async def monitor_job(ctx: TaskContext, job: str, url_delays: list, run_id: str) -> dict:
     """Fetch this job's product URLs at pre-assigned time slots; insert retrieved rows."""
     fetched, failed = [], 0
     started = asyncio.get_event_loop().time()
@@ -114,7 +114,7 @@ async def monitor_job(job: str, url_delays: list, run_id: str) -> dict:
 
 
 @app.task
-async def monitor_prices() -> dict:
+async def monitor_prices(ctx: TaskContext) -> dict:
     """Fan out one parallel monitor_job per part-based job.
 
     Every (job, url) pair gets a global time slot FETCH_SPACING_S apart, so the
@@ -133,7 +133,7 @@ async def monitor_prices() -> dict:
     print(f"[{_now()}] monitor_prices {run_id}: {len(assignments)} parallel jobs, "
           f"{slot} URLs, one fetch per {FETCH_SPACING_S}s")
     results = await asyncio.gather(
-        *(monitor_job(job, url_delays, run_id) for job, url_delays in assignments)
+        *(ctx.run(monitor_job, job, url_delays, run_id) for job, url_delays in assignments)
     )
     fetched = sum(r["fetched"] for r in results)
     failed = sum(r["failed"] for r in results)
@@ -142,7 +142,7 @@ async def monitor_prices() -> dict:
 
 
 @app.task
-async def compute_benchmarks() -> dict:
+async def compute_benchmarks(ctx: TaskContext) -> dict:
     """Fair ranges from freshly-retrieved ClickHouse rows (shared/benchmarks.py)."""
     bench = await asyncio.to_thread(compute_from_db, get_client())
     ok = [j for j, e in bench["jobs"].items() if e["status"] == "ok"]
@@ -215,7 +215,7 @@ def _render_report(bench: dict) -> str:
 
 
 @app.task
-async def publish_report(benchmarks: dict) -> dict:
+async def publish_report(ctx: TaskContext, benchmarks: dict) -> dict:
     """Render the cited fair-price report and publish via adapters/senso.py."""
     from adapters.senso import PublishError, publish_report as publish
 
@@ -236,13 +236,13 @@ async def publish_report(benchmarks: dict) -> dict:
 
 
 @app.task
-async def full_cycle() -> dict:
+async def full_cycle(ctx: TaskContext) -> dict:
     """The autonomy spine: monitor -> benchmark -> publish, chained as subtasks."""
     started = _now()
     print(f"[{started}] full_cycle: start")
-    monitored = await monitor_prices()
-    benchmarks = await compute_benchmarks()
-    published = await publish_report(benchmarks)
+    monitored = await ctx.run(monitor_prices)
+    benchmarks = await ctx.run(compute_benchmarks)
+    published = await ctx.run(publish_report, benchmarks)
     finished = _now()
     print(f"[{finished}] full_cycle: done")
     return {

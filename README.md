@@ -55,10 +55,10 @@ receipts; the real x402/CDP rail swaps in behind the same adapter without touchi
 
 Render signup was blocked by a card-verification failure at the event; the Render judge's
 instruction was to **record a demo on local and submit it** (receipt: `docs/render_exemption.png`).
-The workflow code is built on the real `render_sdk` (`Workflows` app, `@app.task`, subtask
-chaining) and runs on Render's documented **local task server** (`render workflows dev`). The repo
-is deploy-ready — env-var config, clean entrypoint — so a cloud deploy is a no-op if access
-unblocks.
+The workflow code is built on the real Render Workflows SDK (`render` 1.x, formerly `render_sdk`:
+`Workflows` app, `@app.task`, subtask chaining via `ctx.run`) and runs on Render's documented
+**local task server** (`render workflows dev`). The repo is deploy-ready — env-var config, clean
+entrypoint — so a cloud deploy is a no-op if access unblocks.
 
 ## Run it
 
