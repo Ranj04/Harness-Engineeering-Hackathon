@@ -22,7 +22,7 @@ ever.
  schedule ► │ full_cycle:  monitor_prices ──► compute_benchmarks ──► publish_report             │
             │              (10 parallel        (fair ranges from      (cited markdown ──► Senso │
             │               monitor_job         retrieved rows         ──► cited.md, Gist       │
-            │               subtasks, 21        + drift vs prior       fallback labeled)        │
+            │               subtasks, 26        + drift vs prior       fallback labeled)        │
             │               PartsGeek URLs,     cycle)                                          │
             │               ~2s global spacing)                                                 │
             └────────────────┬──────────────────────┬──────────────────────────────────────────┘
@@ -54,13 +54,17 @@ receipts; the real x402/CDP rail swaps in behind the same adapter without touchi
 ## Render note (eligibility)
 
 Render signup was blocked by a card-verification failure at the event; the Render judge's
-instruction was to **record a demo on local and submit it** (receipt: `docs/render_exemption.png`).
+instruction was to **record a demo on local and submit it** (the screenshot of that exchange was
+not committed to this repo).
 The workflow code is built on the real Render Workflows SDK (`render` 1.x, formerly `render_sdk`:
 `Workflows` app, `@app.task`, subtask chaining via `ctx.run`) and runs on Render's documented
 **local task server** (`render workflows dev`). The repo is deploy-ready — env-var config, clean
 entrypoint — so a cloud deploy is a no-op if access unblocks.
 
 ## Run it
+
+Requirements: Python 3.11–3.15, and the Render CLI binary (v2.20.0) downloaded into `.tools/`
+for the workflow task server (it is gitignored; see CLAUDE.md section 6).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -82,7 +86,14 @@ uvicorn web.main:app --port 8000
 
 # the kill shot (terminal 4): 402 -> pay -> cited verdict -> Telegram ping
 python buyer_agent/buy.py
+
+# offline tests (no network, no paid calls)
+pip install -r requirements-dev.txt && python -m pytest
 ```
+
+`/verdict` limits: `quote_text` is capped at 20,000 characters, paid calls are rate limited
+per client and globally (`VERDICT_RATE_PER_CLIENT_PER_MIN`, `VERDICT_RATE_GLOBAL_PER_MIN`), and
+simulated payments are refused when deployed on Render unless `ALLOW_SIMULATED_PAYMENTS=true`.
 
 Demo safety nets: `data/cached_sample_extraction.json` (used automatically — and labeled — if
 Claude is unreachable for the exact sample quote) and `data/cached_sample_verdict.json` (a full
