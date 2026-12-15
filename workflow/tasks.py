@@ -145,6 +145,9 @@ async def monitor_prices(ctx: TaskContext) -> dict:
 async def compute_benchmarks(ctx: TaskContext) -> dict:
     """Fair ranges from freshly-retrieved ClickHouse rows (shared/benchmarks.py)."""
     bench = await asyncio.to_thread(compute_from_db, get_client())
+    if "error" in bench:
+        print(f"[{_now()}] compute_benchmarks: {bench['error']} — nothing to publish this cycle")
+        return bench
     ok = [j for j, e in bench["jobs"].items() if e["status"] == "ok"]
     drifts = {j: e["drift_pct_since_prev_run"] for j, e in bench["jobs"].items()
               if "drift_pct_since_prev_run" in e}
@@ -219,6 +222,9 @@ async def publish_report(ctx: TaskContext, benchmarks: dict) -> dict:
     """Render the cited fair-price report and publish via adapters/senso.py."""
     from adapters.senso import PublishError, publish_report as publish
 
+    if "error" in benchmarks:
+        print(f"[{_now()}] publish_report skipped (cycle continues): {benchmarks['error']}")
+        return {"url": None, "mode": "skipped", "error": benchmarks["error"]}
     markdown = _render_report(benchmarks)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     title = f"Fair-Price Report: 2018 Honda Civic Repairs ({today})"

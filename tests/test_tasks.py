@@ -134,3 +134,23 @@ def test_full_cycle_runs_offline_with_fake_context(monkeypatch):
     assert result["benchmark_jobs_ok"] == 1
     assert len(client.inserts) == 2 * len(PRODUCT_URLS)
 
+
+
+def test_full_cycle_skips_publish_when_labor_rate_missing(monkeypatch):
+    client = FakeClient()
+    missing = {"error": "no_data: national labor rate missing", "jobs": {}}
+
+    def fail_publish(*args):
+        raise AssertionError("publish must not run without benchmarks")
+
+    monkeypatch.setattr(tasks, "_fetch_price", lambda url: None)
+    monkeypatch.setattr(tasks, "get_client", lambda: client)
+    monkeypatch.setattr(tasks, "compute_from_db", lambda db_client: missing)
+    monkeypatch.setattr(tasks, "FETCH_SPACING_S", 0)
+    monkeypatch.setattr(senso, "publish_report", fail_publish)
+
+    result = asyncio.run(tasks.full_cycle.func(FakeCtx()))
+
+    assert result["published"]["mode"] == "skipped"
+    assert result["published"]["url"] is None
+    assert result["benchmark_jobs_ok"] == 0
