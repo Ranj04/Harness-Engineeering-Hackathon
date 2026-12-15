@@ -13,6 +13,8 @@ def offline_environment(monkeypatch):
         "COMPOSIO_USER_ID",
         "SENSO_API_KEY",
         "GITHUB_TOKEN",
+        "RENDER",
+        "ALLOW_SIMULATED_PAYMENTS",
     }
     names.update(name for name in os.environ if name.startswith("CH_"))
     for name in names:
