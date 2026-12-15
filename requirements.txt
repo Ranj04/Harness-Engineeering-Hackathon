@@ -1,17 +1,17 @@
 # Core
-python-dotenv
-requests
-beautifulsoup4
+python-dotenv==1.2.4
+requests==2.34.2
+beautifulsoup4==4.15.0
 
 # Data layer
-clickhouse-connect
+clickhouse-connect==1.14.0
 
 # LLM extraction
-anthropic
+anthropic==2.21.0
 
 # Web service (paid verdict endpoint)
-fastapi
-uvicorn
+fastapi==0.168.1
+uvicorn==0.57.0
 
 # Render Workflows SDK (agent loop) — added/verified in Phase 2.
 # The package formerly published as render-sdk is now `render` (1.x: every task
@@ -19,4 +19,4 @@ uvicorn
 render==1.15.0
 
 # Composio notify — added/verified in Phase 5
-composio
+composio==0.36.1
