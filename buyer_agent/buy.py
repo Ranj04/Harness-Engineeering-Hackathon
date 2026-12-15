@@ -54,7 +54,7 @@ def main() -> int:
         for src in (item.get("provenance") or {}).get("parts_sources", []):
             print(f"               ${src['price']:.2f} <- {src['source_url']} @ {src['retrieved_at']}")
     print(f"\n[buyer] telegram notify: {data['notified']}")
-    print(f"[buyer] full JSON saved to /tmp/verdict.json")
+    print("[buyer] full JSON saved to /tmp/verdict.json")
     Path("/tmp/verdict.json").write_text(json.dumps(data, indent=2))
     return 0
 
