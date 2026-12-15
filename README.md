@@ -91,9 +91,11 @@ python buyer_agent/buy.py
 pip install -r requirements-dev.txt && python -m pytest
 ```
 
-`/verdict` limits: `quote_text` is capped at 20,000 characters, paid calls are rate limited
-per client and globally (`VERDICT_RATE_PER_CLIENT_PER_MIN`, `VERDICT_RATE_GLOBAL_PER_MIN`), and
-simulated payments are refused when deployed on Render unless `ALLOW_SIMULATED_PAYMENTS=true`.
+`/verdict` limits: request bodies are capped at 256 KB and `quote_text` at 20,000 characters,
+paid calls are rate limited per client and globally (`VERDICT_RATE_PER_CLIENT_PER_MIN`,
+`VERDICT_RATE_GLOBAL_PER_MIN`), and simulated payments are refused when deployed on Render unless
+`ALLOW_SIMULATED_PAYMENTS=true`. The rate limits are held in memory per process, so run a single
+uvicorn worker and a single instance; more workers multiply the limits.
 
 Demo safety nets: `data/cached_sample_extraction.json` (used automatically — and labeled — if
 Claude is unreachable for the exact sample quote) and `data/cached_sample_verdict.json` (a full

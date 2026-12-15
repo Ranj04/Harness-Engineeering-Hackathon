@@ -107,7 +107,8 @@ any change touching that phase's code.
 - `ALLOW_SIMULATED_PAYMENTS` — simulated payments are refused when `RENDER` is set (deployed on
   Render) unless this is `true`; blank locally.
 - `VERDICT_RATE_PER_CLIENT_PER_MIN=5` / `VERDICT_RATE_GLOBAL_PER_MIN=30` — paid `/verdict`
-  rate limits (in-memory, per process). `quote_text` is capped at 20,000 characters.
+  rate limits (in-memory, per process: run one worker and one instance). Request bodies are
+  capped at 256 KB and `quote_text` at 20,000 characters.
 - `GITHUB_TOKEN` — Gist fallback for publishing (needs gist scope).
 
 ```bash
