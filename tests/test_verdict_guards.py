@@ -166,3 +166,22 @@ def test_missing_labor_rate_returns_503(client, calls, monkeypatch):
     r = client.post("/verdict", json={"quote_text": "q"}, headers=PAID)
     assert r.status_code == 503
     assert calls["telegram"] == 0
+
+
+def test_oversized_body_rejected_by_content_length(client, calls):
+    body = b'{"quote_text": "' + b"x" * (main.MAX_BODY_BYTES + 1) + b'"}'
+    r = client.post("/verdict", content=body, headers={**PAID, "Content-Type": "application/json"})
+    assert r.status_code == 413
+    assert calls["extract"] == 0
+
+
+def test_oversized_streamed_body_rejected(client, calls):
+    def chunks():
+        yield b'{"quote_text": "'
+        for _ in range(main.MAX_BODY_BYTES // 1024 + 2):
+            yield b"x" * 1024
+        yield b'"}'
+
+    r = client.post("/verdict", content=chunks(), headers={**PAID, "Content-Type": "application/json"})
+    assert r.status_code == 413
+    assert calls["extract"] == 0

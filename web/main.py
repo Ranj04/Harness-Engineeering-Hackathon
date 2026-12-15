@@ -32,8 +32,73 @@ from shared.db import get_client
 from shared.extract import extract_items
 from shared.jobs import UNMAPPED
 
-app = FastAPI(title="The Parts Oracle")
 log = logging.getLogger("parts_oracle.web")
+
+MAX_BODY_BYTES = 256 * 1024  # well above a 20,000-character quote, even JSON-escaped
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class BodySizeLimit:
+    """ASGI middleware: reject request bodies over max_bytes with 413 before
+    they are buffered, using Content-Length and a running count of streamed bytes."""
+
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def _reject(self, scope, receive, send) -> None:
+        response = JSONResponse(
+            status_code=413,
+            content={"error": "request too large",
+                     "reason": f"Request bodies are limited to {self.max_bytes} bytes."},
+        )
+        await response(scope, receive, send)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        length = dict(scope.get("headers") or []).get(b"content-length")
+        if length is not None:
+            try:
+                too_large = int(length) > self.max_bytes
+            except ValueError:
+                too_large = True
+            if too_large:
+                return await self._reject(scope, receive, send)
+
+        received = 0
+        exceeded = started = False
+
+        async def limited_receive():
+            nonlocal received, exceeded
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    exceeded = True
+                    raise _BodyTooLarge
+            return message
+
+        async def tracking_send(message):
+            nonlocal started
+            if exceeded and not started:
+                return  # drop the app's error response; a 413 is sent below
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLarge:
+            pass
+        if exceeded and not started:
+            await self._reject(scope, receive, send)
+
+
+app = FastAPI(title="The Parts Oracle")
+app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
