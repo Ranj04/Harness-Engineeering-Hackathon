@@ -10,6 +10,7 @@ def offline_environment(monkeypatch):
         "ANTHROPIC_API_KEY",
         "COMPOSIO_API_KEY",
         "COMPOSIO_TELEGRAM_CHAT_ID",
+        "COMPOSIO_USER_ID",
         "SENSO_API_KEY",
         "GITHUB_TOKEN",
     }

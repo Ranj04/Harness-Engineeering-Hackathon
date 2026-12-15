@@ -99,7 +99,8 @@ any change touching that phase's code.
 - `CH_HOST` / `CH_PORT=8443` / `CH_USER` / `CH_PASSWORD` / `CH_DATABASE=parts_oracle` —
   ClickHouse Cloud. (Note: it is `CH_PASSWORD`, not `CH_PASS`.)
 - `SENSO_API_KEY` — cited.md publishing.
-- `COMPOSIO_API_KEY` / `COMPOSIO_TELEGRAM_CHAT_ID` — notifications.
+- `COMPOSIO_API_KEY` / `COMPOSIO_TELEGRAM_CHAT_ID` / `COMPOSIO_USER_ID` (connected-account
+  owner) — notifications.
 - `RENDER_API_KEY` — API-driven deploys/triggers.
 - `PAYMENT_MODE=real|simulated` (+ `X402_WALLET_ADDRESS`, `CDP_API_KEY_ID`,
   `CDP_API_KEY_SECRET` when real). Default `simulated`.
