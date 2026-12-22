@@ -7,16 +7,16 @@ beautifulsoup4==4.15.0
 clickhouse-connect==1.14.0
 
 # LLM extraction
-anthropic==2.21.0
+anthropic==2.23.0
 
 # Web service (paid verdict endpoint)
-fastapi==0.168.1
-uvicorn==0.57.0
+fastapi==0.168.3
+uvicorn==0.58.0
 
 # Render Workflows SDK (agent loop) — added/verified in Phase 2.
 # The package formerly published as render-sdk is now `render` (1.x: every task
 # takes a TaskContext first and calls subtasks with ctx.run).
-render==1.15.0
+render==1.16.0
 
 # Composio notify — added/verified in Phase 5
-composio==0.36.1
+composio==0.37.0
